@@ -62,7 +62,7 @@ jobs:
           install -m755 woof-build/src/woof stage/DOOM.pak/woof
           install -m644 woof-build/src/woof.pk3 stage/DOOM.pak/woof.pk3
           install -m755 /usr/lib/aarch64-linux-gnu/libopenal.so.1 stage/DOOM.pak/lib/libopenal.so.1
-          ldd stage/DOOM.pak/woof | tee stage/DOOM.pak/ldd.txt
+          LD_LIBRARY_PATH="$PWD/stage/DOOM.pak/lib" ldd stage/DOOM.pak/woof | tee stage/DOOM.pak/ldd.txt
           ! grep -q "not found" stage/DOOM.pak/ldd.txt
 
       - name: Assemble package
