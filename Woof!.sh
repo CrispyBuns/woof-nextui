@@ -1,6 +1,8 @@
 #!/bin/bash
 # PortMaster launcher for Woof! on KNULLI and other supported CFWs.
 
+PORTDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+GAMEDIR="$PORTDIR/woof-h700"
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
 if [ -d "/opt/system/Tools/PortMaster/" ]; then
@@ -22,13 +24,15 @@ source "$controlfolder/control.txt"
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 get_controls
 
-GAMEDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-GAMEBINARY="woof"
-
 mkdir -p "$GAMEDIR/config/.config/woof" "$GAMEDIR/config/.local/share" \
     "$GAMEDIR/iwads" "$GAMEDIR/mods" "$GAMEDIR/saves"
 
-# Keep Woof's settings and data inside the port directory.
+if [ ! -f "$GAMEDIR/config/.config/woof/woof.cfg" ] && [ -f "$GAMEDIR/config/woof.cfg" ]; then
+    cp "$GAMEDIR/config/woof.cfg" "$GAMEDIR/config/.config/woof/woof.cfg"
+fi
+
+# Keep Woof's settings and data inside the port's writable directory.
+export HOME="$GAMEDIR/config"
 export XDG_CONFIG_HOME="$GAMEDIR/config/.config"
 export XDG_DATA_HOME="$GAMEDIR/config/.local/share"
 export DOOMWADDIR="$GAMEDIR/iwads"
@@ -42,6 +46,7 @@ export SDL_JOYSTICK_HIDAPI=0
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 export LD_LIBRARY_PATH="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
+mkdir -p "$GAMEDIR"
 > "$GAMEDIR/log.txt"
 exec >> "$GAMEDIR/log.txt" 2>&1
 
@@ -50,14 +55,14 @@ echo "CFW: ${CFW_NAME:-unknown}"
 echo "Architecture: ${DEVICE_ARCH:-unknown}"
 
 cd "$GAMEDIR" || {
-    echo "Unable to enter port directory: $GAMEDIR"
+    echo "Unable to enter game directory: $GAMEDIR"
     pm_finish
     exit 1
 }
 
-$ESUDO chmod +x "$GAMEDIR/$GAMEBINARY"
-if [ ! -x "$GAMEDIR/$GAMEBINARY" ]; then
-    echo "Woof! executable is missing: $GAMEDIR/$GAMEBINARY"
+$ESUDO chmod +x "$GAMEDIR/woof"
+if [ ! -x "$GAMEDIR/woof" ]; then
+    echo "Woof! executable is missing: $GAMEDIR/woof"
     pm_finish
     exit 1
 fi
@@ -67,12 +72,12 @@ if [ -f "$GAMEDIR/iwads/DOOM2.WAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.WAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.DEH" ]; then
     echo "Loading Doom II with D4V.WAD and D4V.DEH"
-    "$GAMEDIR/$GAMEBINARY" -iwad "$GAMEDIR/iwads/DOOM2.WAD" \
+    "$GAMEDIR/woof" -iwad "$GAMEDIR/iwads/DOOM2.WAD" \
         -file "$GAMEDIR/mods/D4V/D4V.WAD" \
         -deh "$GAMEDIR/mods/D4V/D4V.DEH"
 else
     echo "Launching Woof! with IWAD autodetection"
-    "$GAMEDIR/$GAMEBINARY" "$@"
+    "$GAMEDIR/woof" "$@"
 fi
 
 GAME_STATUS=$?
