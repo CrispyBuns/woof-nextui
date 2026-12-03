@@ -1,42 +1,19 @@
-# Woof! 16.0.0 for NextUI (`DOOM.pak`)
+# Woof! for KNULLI — Anbernic RG35XX-H
 
-A standalone ARM64 port of Fabian Greffrath's [Woof!](https://github.com) (16.0.0) for **NextUI** handhelds (`h700`, `tg5040`, `tg4040`, `tg5050`), featuring Boom, MBF, MBF21, and ID24 compatibility (`Legacy of Rust`, `Sigil`, `BTSX`, `REKKR`, `No Rest for the Living`, and more).
+This fork targets the Anbernic RG35XX-H (Allwinner H700, Cortex-A53, ARM64) running KNULLI.
 
-## Features
-- **Zero-dependency SDL3 fbdev backend:** Renders directly to `/dev/fb0` in crisp 4:3 aspect ratio with automatic 90-degree rotation on portrait screens (Anbernic RG28XX) and native landscape scaling with ARGB8888 unblanking on TrimUI Brick / Smart Pro / RG35XX / RG40XX.
-- **Automatic Hardware Input Detection:** Automatically detects Anbernic (`h700`) and TrimUI (`TRIMUI Player1`) devices and maps buttons, triggers, and dual analog sticks (Left Stick = Move/Strafe, Right Stick = Look).
-- **`.doom` Mod Launcher Support:** Launch IWADs directly or create `.doom` shell scripts for multi-WAD and `.deh` mods.
-- **Instant Quicksave & Auto-Resume:** Pressing **Power** triggers an automatic quicksave and clean power-off, resuming directly back into your active level on next boot.
+## Runtime
+- Uses bmdhacks' SDL3-over-SDL2 compatibility shim (`libSDL3.so.0`).
+- Launches with `SDL_VIDEODRIVER=sdl2`, allowing KNULLI's SDL2 stack to handle display, audio and input.
+- Does not use the NextUI framebuffer backend or KMS/DRM.
+- Keeps configuration and save data inside `DOOM.pak/config` and `DOOM.pak/saves`.
 
-## Installation
-1. Download `woof-nextui-pak.zip` from the [Releases](../../releases) page and extract it to the root of your NextUI SD card (`Emus/` and `Roms/`).
-2. Place your IWAD files (`DOOM.WAD`, `DOOM2.WAD`, `TNT.WAD`, `PLUTONIA.WAD`, `FREEDOOM1.WAD`, or `FREEDOOM2.WAD`) inside `/Roms/DOOM (DOOM)/`.
-3. *(Optional)* Place PWAD and `.deh` files inside `/Roms/DOOM (DOOM)/.mods/` and create a `.doom` launcher script in `/Roms/DOOM (DOOM)/`:
-   ```sh
-   #!/bin/sh
-   WOOF="$1"
-   shift
-   WADDIR="/mnt/SDCARD/Roms/DOOM (DOOM)"
-   "$WOOF" -iwad "$WADDIR/DOOM2.WAD" -file "$WADDIR/.mods/mymod.wad" "$@"
-   ```
+## Build
+The GitHub Actions workflow `.github/workflows/RG35XXH.yml` builds an ARM64 package on an ARM64 Ubuntu runner. It pins bmdhacks SDL to commit `6057d79baf8321bf190479a699655f06cc2a962f` and builds Woof! 16.0.0 with Cortex-A53 tuning.
 
-## Default Controls
+Run it from **Actions → RG35XX-H KNULLI Build → Run workflow**. The resulting `DOOM-RG35XXH-KNULLI` artifact contains `DOOM.pak`.
 
-| Action | Anbernic (`h700`) / TrimUI (`tg5040`) |
-| :--- | :--- |
-| **Move / Turn** | D-Pad |
-| **Analog Move / Strafe** | Left Stick |
-| **Analog Camera / Look** | Right Stick |
-| **Fire** | B |
-| **Use / Open / Strafe On** | A |
-| **Run / Speed** | Y |
-| **Automap Follow** | X |
-| **Strafe Left / Right** | L1 / R1 |
-| **Previous / Next Weapon** | L2 / R2 |
-| **Toggle Automap** | Select |
-| **Doom Menu** | Start |
-| **Quicksave & Power Off** | Power |
+## Game data
+Place legally obtained IWADs in `DOOM.pak/iwads/`; optional PWAD and DEH files go in `DOOM.pak/mods/`. Commercial IWADs are not included.
 
-## Source & Credits
-- Upstream **Woof!** compiled unmodified from [fabiangreffrath/woof](https://github.com) (GPL-2.0).
-- Custom NextUI `/dev/fb0` & Linux `evdev` virtual gamepad driver implemented via SDL3's `dummy` video driver (`src/SDL_nullvideo.c`, `src/SDL_nullframebuffer.c`).
+The intended package root on the device is `/userdata/ports/DOOM.pak`.
