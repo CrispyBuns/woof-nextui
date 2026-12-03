@@ -49,6 +49,21 @@ log "PortMaster controls initialized"
 mkdir -p "$GAMEDIR/config/.config/woof" "$GAMEDIR/config/.local/share" \
     "$GAMEDIR/iwads" "$GAMEDIR/mods" "$GAMEDIR/saves"
 
+# FluidSynth searches the Woof! preference directory's soundfonts/ folder.
+# If the user supplied an SF2 in the port's sf2/ folder, stage the first
+# alphabetically so it is automatically available as a FluidSynth device.
+SOUNDFONT_DIR="$GAMEDIR/config/.config/woof/soundfonts"
+mkdir -p "$SOUNDFONT_DIR"
+SF2_FILE="$(find "$GAMEDIR/sf2" -maxdepth 1 -type f -iname '*.sf2' -print 2>/dev/null | LC_ALL=C sort -f | head -n 1)"
+if [ -n "$SF2_FILE" ]; then
+    SF2_NAME="$(basename "$SF2_FILE")"
+    cp -f "$SF2_FILE" "$SOUNDFONT_DIR/$SF2_NAME"
+    log "Found SF2 soundfont: $SF2_FILE"
+    log "Staged FluidSynth soundfont: $SOUNDFONT_DIR/$SF2_NAME"
+else
+    log "No .sf2 soundfont found in $GAMEDIR/sf2; FluidSynth will use any other configured soundfont"
+fi
+
 if [ ! -f "$GAMEDIR/config/.config/woof/woof.cfg" ] && [ -f "$GAMEDIR/config/woof.cfg" ]; then
     cp "$GAMEDIR/config/woof.cfg" "$GAMEDIR/config/.config/woof/woof.cfg"
     log "Copied default Woof configuration"
