@@ -3,6 +3,26 @@
 
 PORTDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 GAMEDIR="$PORTDIR/woof-h700"
+
+# Start logging before PortMaster setup so early failures are captured too.
+mkdir -p "$GAMEDIR"
+LOGFILE="$GAMEDIR/log.txt"
+: > "$LOGFILE"
+exec >> "$LOGFILE" 2>&1
+
+log() {
+    printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo 'time-unavailable')" "$*"
+}
+
+log "=== Woof! PortMaster launch ==="
+log "Port directory: $PORTDIR"
+log "Game directory: $GAMEDIR"
+log "User: $(id 2>&1)"
+log "Kernel: $(uname -a 2>&1)"
+log "CFW: ${CFW_NAME:-unknown}"
+log "Architecture: ${DEVICE_ARCH:-unknown}"
+log "Arguments: $*"
+
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
 if [ -d "/opt/system/Tools/PortMaster/" ]; then
@@ -15,20 +35,23 @@ else
     controlfolder="/roms/ports/PortMaster"
 fi
 
+log "PortMaster control directory: $controlfolder"
 if [ ! -f "$controlfolder/control.txt" ]; then
-    echo "PortMaster control.txt not found: $controlfolder"
+    log "ERROR: PortMaster control.txt not found"
     exit 1
 fi
 
 source "$controlfolder/control.txt"
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 get_controls
+log "PortMaster controls initialized"
 
 mkdir -p "$GAMEDIR/config/.config/woof" "$GAMEDIR/config/.local/share" \
     "$GAMEDIR/iwads" "$GAMEDIR/mods" "$GAMEDIR/saves"
 
 if [ ! -f "$GAMEDIR/config/.config/woof/woof.cfg" ] && [ -f "$GAMEDIR/config/woof.cfg" ]; then
     cp "$GAMEDIR/config/woof.cfg" "$GAMEDIR/config/.config/woof/woof.cfg"
+    log "Copied default Woof configuration"
 fi
 
 # Keep Woof's settings and data inside the port's writable directory.
@@ -46,23 +69,38 @@ export SDL_JOYSTICK_HIDAPI=0
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 export LD_LIBRARY_PATH="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-mkdir -p "$GAMEDIR"
-> "$GAMEDIR/log.txt"
-exec >> "$GAMEDIR/log.txt" 2>&1
-
-echo "=== Woof! PortMaster launch ==="
-echo "CFW: ${CFW_NAME:-unknown}"
-echo "Architecture: ${DEVICE_ARCH:-unknown}"
-
 cd "$GAMEDIR" || {
-    echo "Unable to enter game directory: $GAMEDIR"
+    log "ERROR: Unable to enter game directory"
     pm_finish
     exit 1
 }
 
+log "--- Runtime diagnostics ---"
+log "Woof executable: $GAMEDIR/woof"
+log "LD_LIBRARY_PATH: $LD_LIBRARY_PATH"
+log "SDL_VIDEODRIVER: $SDL_VIDEODRIVER"
+log "SDL_AUDIODRIVER: $SDL_AUDIODRIVER"
+log "SDL_RENDER_DRIVER: $SDL_RENDER_DRIVER"
+log "DOOMWADDIR: $DOOMWADDIR"
+log "DOOMWADPATH: $DOOMWADPATH"
+log "Game directory contents:"
+ls -lah "$GAMEDIR" 2>&1
+log "IWAD files:"
+ls -lah "$GAMEDIR/iwads" 2>&1
+log "Mod files (up to 3 levels):"
+find "$GAMEDIR/mods" -maxdepth 3 -type f -print 2>&1
+log "Shared-library dependencies:"
+if [ -x "$GAMEDIR/woof" ]; then
+    ldd "$GAMEDIR/woof" 2>&1
+else
+    log "ERROR: Woof! executable is missing"
+    pm_finish
+    exit 1
+fi
+
 $ESUDO chmod +x "$GAMEDIR/woof"
 if [ ! -x "$GAMEDIR/woof" ]; then
-    echo "Woof! executable is missing: $GAMEDIR/woof"
+    log "ERROR: Woof! executable is not runnable"
     pm_finish
     exit 1
 fi
@@ -71,15 +109,17 @@ fi
 if [ -f "$GAMEDIR/iwads/DOOM2.WAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.WAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.DEH" ]; then
-    echo "Loading Doom II with D4V.WAD and D4V.DEH"
+    log "Launching Doom II with D4V.WAD and D4V.DEH"
     "$GAMEDIR/woof" -iwad "$GAMEDIR/iwads/DOOM2.WAD" \
         -file "$GAMEDIR/mods/D4V/D4V.WAD" \
         -deh "$GAMEDIR/mods/D4V/D4V.DEH"
 else
-    echo "Launching Woof! with IWAD autodetection"
+    log "Launching Woof! with IWAD autodetection"
     "$GAMEDIR/woof" "$@"
 fi
 
 GAME_STATUS=$?
+log "Woof! process exited with status: $GAME_STATUS"
+log "=== Woof! PortMaster exit ==="
 pm_finish
 exit "$GAME_STATUS"
