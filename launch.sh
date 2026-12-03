@@ -1,7 +1,10 @@
 #!/bin/sh
 # Woof! for KNULLI / RG35XX-H. SDL3 is provided by bmdhacks' SDL2 backend shim.
 DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-mkdir -p "$DIR/config" "$DIR/iwads" "$DIR/mods" "$DIR/saves"
+mkdir -p "$DIR/config" "$DIR/iwads" "$DIR/mods" "$DIR/saves" "$DIR/config/.config/woof"
+if [ ! -f "$DIR/config/.config/woof/woof.cfg" ] && [ -f "$DIR/config/woof.cfg" ]; then
+    cp "$DIR/config/woof.cfg" "$DIR/config/.config/woof/woof.cfg"
+fi
 export HOME="$DIR/config"
 export XDG_CONFIG_HOME="$DIR/config/.config"
 export XDG_DATA_HOME="$DIR/config/.local/share"
