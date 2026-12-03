@@ -105,16 +105,27 @@ if [ ! -x "$GAMEDIR/woof" ]; then
     exit 1
 fi
 
-# D4V is a Doom II mod: load its PWAD and DeHackEd patch together.
-if [ -f "$GAMEDIR/iwads/DOOM2.WAD" ] && \
+# D4V can also run with Ultimate Doom, although some features are unavailable.
+# Prefer Doom II when both IWADs are installed; otherwise fall back to Ultimate Doom.
+D4V_IWAD=""
+if [ -f "$GAMEDIR/iwads/DOOM2.WAD" ]; then
+    D4V_IWAD="$GAMEDIR/iwads/DOOM2.WAD"
+elif [ -f "$GAMEDIR/iwads/DOOM.WAD" ]; then
+    D4V_IWAD="$GAMEDIR/iwads/DOOM.WAD"
+fi
+
+if [ -n "$D4V_IWAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.WAD" ] && \
    [ -f "$GAMEDIR/mods/D4V/D4V.DEH" ]; then
-    log "Launching Doom II with D4V.WAD and D4V.DEH"
-    "$GAMEDIR/woof" -iwad "$GAMEDIR/iwads/DOOM2.WAD" \
+    log "Launching D4V with IWAD: $D4V_IWAD"
+    if [ "$D4V_IWAD" = "$GAMEDIR/iwads/DOOM.WAD" ]; then
+        log "NOTE: Ultimate Doom IWAD selected; some D4V features may be unavailable"
+    fi
+    "$GAMEDIR/woof" -iwad "$D4V_IWAD" \
         -file "$GAMEDIR/mods/D4V/D4V.WAD" \
         -deh "$GAMEDIR/mods/D4V/D4V.DEH"
 else
-    log "Launching Woof! with IWAD autodetection"
+    log "D4V files or supported IWAD not found; launching Woof! with IWAD autodetection"
     "$GAMEDIR/woof" "$@"
 fi
 
