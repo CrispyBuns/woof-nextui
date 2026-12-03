@@ -123,6 +123,7 @@ jobs:
           chmod +x "stage/Woof! RG35XX-H.sh"
           echo "Place legally obtained Doom IWAD files here." > stage/woof-h700/iwads/README.txt
           echo "Place optional PWAD and DeHackEd patches here." > stage/woof-h700/mods/README.txt
+          echo "Place any .sf2 SoundFont here. The launcher automatically stages the first alphabetically found SF2 for FluidSynth." > stage/woof-h700/sf2/README.txt
           cd stage
           zip -r -9 "${GITHUB_WORKSPACE}/woof-h700.zip" port.json "Woof! RG35XX-H.sh" woof-h700
 
