@@ -1,0 +1,33 @@
+{
+  "version": 4,
+  "name": "woof-h700.zip",
+  "items": [
+    "Woof! RG35XX-H.sh",
+    "woof-h700/"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Woof! (RG35XX-H)",
+    "porter": [
+      "CrispyBuns"
+    ],
+    "desc": "Woof! Doom source port built for ARM64 handhelds using the SDL3-over-SDL2 compatibility shim.",
+    "desc_md": null,
+    "inst": "Requires a legally obtained Doom or Doom II IWAD. Place DOOM2.WAD (or another supported IWAD) in ports/woof-h700/iwads/. Optional PWAD and DeHackEd mods go in ports/woof-h700/mods/. D4V users should place D4V.WAD and D4V.DEH in ports/woof-h700/mods/D4V/ alongside DOOM2.WAD in iwads/.",
+    "inst_md": null,
+    "genres": [
+      "fps"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}
