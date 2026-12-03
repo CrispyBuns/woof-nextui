@@ -69,10 +69,10 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p stage/DOOM.pak/config stage/DOOM.pak/iwads stage/DOOM.pak/mods stage/DOOM.pak/saves
-          cp launch.sh stage/DOOM.pak/launch.sh
+          cp "Woof!.sh" "stage/DOOM.pak/Woof!.sh"
           cp -a configs/h700/. stage/DOOM.pak/config/
           cp pak.json stage/DOOM.pak/pak.json
-          chmod +x stage/DOOM.pak/launch.sh
+          chmod +x "stage/DOOM.pak/Woof!.sh"
           echo "Place legally obtained IWAD files here." > stage/DOOM.pak/iwads/README.txt
           echo "Place optional PWAD and DEH mods here." > stage/DOOM.pak/mods/README.txt
           cd stage
