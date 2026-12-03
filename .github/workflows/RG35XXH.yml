@@ -1,0 +1,83 @@
+name: RG35XX-H KNULLI Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Woof! for RG35XX-H (ARM64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev
+
+      - name: Build bmdhacks SDL3-over-SDL2 shim
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git clone --recursive https://github.com/bmdhacks/SDL.git sdl3-sdl2-backend
+          cd sdl3-sdl2-backend
+          git checkout 6057d79baf8321bf190479a699655f06cc2a962f
+          git submodule update --init --recursive
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS="-mcpu=cortex-a53 -O3 -DNDEBUG" \
+            -DSDL_SDL2_BACKEND=ON -DSDL_UNIX_CONSOLE_BUILD=ON \
+            -DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=OFF \
+            -DSDL_PIPEWIRE=OFF -DSDL_PULSEAUDIO=OFF -DSDL_ALSA=OFF \
+            -DSDL_SNDIO=OFF -DSDL_OSS=OFF -DSDL_JACK=OFF \
+            -DSDL_OFFSCREEN=OFF -DSDL_DUMMYVIDEO=OFF \
+            -DSDL_DUMMYAUDIO=OFF -DSDL_DISKAUDIO=OFF \
+            -DSDL_VULKAN=OFF -DSDL_GPU=OFF -DSDL_RENDER_GPU=OFF \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build build --parallel
+          mkdir -p "${GITHUB_WORKSPACE}/stage/DOOM.pak/lib"
+          install -m755 build/libSDL3.so.0 "${GITHUB_WORKSPACE}/stage/DOOM.pak/lib/libSDL3.so.0"
+
+      - name: Fetch and build Woof! 16.0.0
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch woof_16.0.0 https://github.com/fabiangreffrath/woof.git woof-src
+          cmake -S woof-src -B woof-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS="-mcpu=cortex-a53 -O3 -DNDEBUG" \
+            -DCMAKE_CXX_FLAGS="-mcpu=cortex-a53 -O3 -DNDEBUG" \
+            -DCMAKE_PREFIX_PATH="${GITHUB_WORKSPACE}/sdl3-sdl2-backend/build" \
+            -DENABLE_LTO=ON -DENABLE_WERROR=OFF \
+            -DWITH_SNDFILE=OFF -DWITH_FLUIDSYNTH=OFF \
+            -DWITH_XMP=OFF -DWITH_DISCORD_RPC=OFF
+          cmake --build woof-build --parallel
+          install -m755 woof-build/src/woof stage/DOOM.pak/woof
+          install -m644 woof-build/src/woof.pk3 stage/DOOM.pak/woof.pk3
+
+      - name: Assemble package
+        run: |
+          set -euxo pipefail
+          mkdir -p stage/DOOM.pak/config stage/DOOM.pak/iwads stage/DOOM.pak/mods stage/DOOM.pak/saves
+          cp launch.sh stage/DOOM.pak/launch.sh
+          cp -a configs/h700/. stage/DOOM.pak/config/
+          cp pak.json stage/DOOM.pak/pak.json
+          chmod +x stage/DOOM.pak/launch.sh
+          echo "Place legally obtained IWAD files here." > stage/DOOM.pak/iwads/README.txt
+          echo "Place optional PWAD and DEH mods here." > stage/DOOM.pak/mods/README.txt
+          cd stage
+          zip -r -9 "${GITHUB_WORKSPACE}/DOOM-RG35XXH-KNULLI.zip" DOOM.pak
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DOOM-RG35XXH-KNULLI
+          path: DOOM-RG35XXH-KNULLI.zip
+          if-no-files-found: error
+          retention-days: 30
