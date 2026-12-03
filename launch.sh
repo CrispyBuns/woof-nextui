@@ -23,7 +23,14 @@ cd "$DIR" || exit 1
 if [ -n "${1:-}" ]; then
     case "$1" in
         *.doom|*.sh) exec sh "$1" "$DIR/woof" ;;
-        *) exec "$DIR/woof" -iwad "$1" ;;
+        *)
+            if [ -f "$DIR/mods/D4V/D4V.WAD" ] && [ -f "$DIR/mods/D4V/D4V.DEH" ]; then
+                echo "Loading D4V.WAD and D4V.DEH"
+                exec "$DIR/woof" -iwad "$1" -file "$DIR/mods/D4V/D4V.WAD" -deh "$DIR/mods/D4V/D4V.DEH"
+            else
+                exec "$DIR/woof" -iwad "$1"
+            fi
+            ;;
     esac
 else
     exec "$DIR/woof"
