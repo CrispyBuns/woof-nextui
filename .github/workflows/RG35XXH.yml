@@ -1,4 +1,4 @@
-name: RG35XX-H KNULLI Build
+name: RG35XX-H PortMaster Build
 
 on:
   push:
@@ -21,6 +21,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev
 
+      - name: Prepare PortMaster game directory
+        run: mkdir -p stage/woof-h700/lib stage/woof-h700/config stage/woof-h700/iwads stage/woof-h700/mods stage/woof-h700/saves
+
       - name: Build bmdhacks SDL3-over-SDL2 shim
         shell: bash
         run: |
@@ -42,8 +45,7 @@ jobs:
             -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
           cmake --build build --parallel
           cmake --install build --prefix "${GITHUB_WORKSPACE}/sdl-prefix"
-          mkdir -p "${GITHUB_WORKSPACE}/stage/DOOM.pak/lib"
-          install -m755 "${GITHUB_WORKSPACE}/sdl-prefix/lib/libSDL3.so.0" "${GITHUB_WORKSPACE}/stage/DOOM.pak/lib/libSDL3.so.0"
+          install -m755 "${GITHUB_WORKSPACE}/sdl-prefix/lib/libSDL3.so.0" "${GITHUB_WORKSPACE}/stage/woof-h700/lib/libSDL3.so.0"
 
       - name: Fetch and build Woof! 16.0.0
         shell: bash
@@ -59,29 +61,29 @@ jobs:
             -DWITH_SNDFILE=OFF -DWITH_FLUIDSYNTH=OFF \
             -DWITH_XMP=OFF -DWITH_DISCORD_RPC=OFF
           cmake --build woof-build --parallel
-          install -m755 woof-build/src/woof stage/DOOM.pak/woof
-          install -m644 woof-build/src/woof.pk3 stage/DOOM.pak/woof.pk3
-          install -m755 /usr/lib/aarch64-linux-gnu/libopenal.so.1 stage/DOOM.pak/lib/libopenal.so.1
-          LD_LIBRARY_PATH="$PWD/stage/DOOM.pak/lib" ldd stage/DOOM.pak/woof | tee stage/DOOM.pak/ldd.txt
-          ! grep -q "not found" stage/DOOM.pak/ldd.txt
+          install -m755 woof-build/src/woof stage/woof-h700/woof
+          install -m644 woof-build/src/woof.pk3 stage/woof-h700/woof.pk3
+          install -m755 /usr/lib/aarch64-linux-gnu/libopenal.so.1 stage/woof-h700/lib/libopenal.so.1
+          LD_LIBRARY_PATH="$PWD/stage/woof-h700/lib" ldd stage/woof-h700/woof | tee stage/woof-h700/ldd.txt
+          ! grep -q "not found" stage/woof-h700/ldd.txt
 
-      - name: Assemble package
+      - name: Assemble PortMaster autoinstall package
+        shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p stage/DOOM.pak/config stage/DOOM.pak/iwads stage/DOOM.pak/mods stage/DOOM.pak/saves
-          cp "Woof!.sh" "stage/DOOM.pak/Woof!.sh"
-          cp -a configs/h700/. stage/DOOM.pak/config/
-          cp pak.json stage/DOOM.pak/pak.json
-          chmod +x "stage/DOOM.pak/Woof!.sh"
-          echo "Place legally obtained IWAD files here." > stage/DOOM.pak/iwads/README.txt
-          echo "Place optional PWAD and DEH mods here." > stage/DOOM.pak/mods/README.txt
+          cp "Woof!.sh" "stage/Woof! RG35XX-H.sh"
+          cp port.json stage/port.json
+          cp -a configs/h700/. stage/woof-h700/config/
+          chmod +x "stage/Woof! RG35XX-H.sh"
+          echo "Place legally obtained Doom IWAD files here." > stage/woof-h700/iwads/README.txt
+          echo "Place optional PWAD and DeHackEd patches here." > stage/woof-h700/mods/README.txt
           cd stage
-          zip -r -9 "${GITHUB_WORKSPACE}/DOOM-RG35XXH-KNULLI.zip" DOOM.pak
+          zip -r -9 "${GITHUB_WORKSPACE}/woof-h700.zip" port.json "Woof! RG35XX-H.sh" woof-h700
 
-      - name: Upload package artifact
+      - name: Upload PortMaster package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DOOM-RG35XXH-KNULLI
-          path: DOOM-RG35XXH-KNULLI.zip
+          name: woof-h700-portmaster
+          path: woof-h700.zip
           if-no-files-found: error
           retention-days: 30
