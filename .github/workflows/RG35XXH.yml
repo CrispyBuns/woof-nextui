@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev libfluidsynth-dev
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev libfluidsynth-dev fluidsynth
 
       - name: Prepare PortMaster game directory
         run: mkdir -p stage/woof-h700/lib stage/woof-h700/config stage/woof-h700/iwads stage/woof-h700/mods stage/woof-h700/saves stage/woof-h700/sf2
