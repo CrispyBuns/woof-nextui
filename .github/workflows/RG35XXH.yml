@@ -19,7 +19,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build git pkg-config python3 libasound2-dev libopenal-dev libsndio7.0 libbsd0
 
       - name: Prepare PortMaster game directory
         run: mkdir -p stage/woof-h700/lib stage/woof-h700/config stage/woof-h700/iwads stage/woof-h700/mods stage/woof-h700/saves
@@ -64,6 +64,10 @@ jobs:
           install -m755 woof-build/src/woof stage/woof-h700/woof
           install -m644 woof-build/src/woof.pk3 stage/woof-h700/woof.pk3
           install -m755 /usr/lib/aarch64-linux-gnu/libopenal.so.1 stage/woof-h700/lib/libopenal.so.1
+          # Ubuntu's OpenAL build links against sndio; bundle that optional backend
+          # and its small BSD utility dependency so the handheld does not need them.
+          install -m755 /usr/lib/aarch64-linux-gnu/libsndio.so.7 stage/woof-h700/lib/libsndio.so.7
+          install -m755 /usr/lib/aarch64-linux-gnu/libbsd.so.0 stage/woof-h700/lib/libbsd.so.0
           LD_LIBRARY_PATH="$PWD/stage/woof-h700/lib" ldd stage/woof-h700/woof | tee stage/woof-h700/ldd.txt
           ! grep -q "not found" stage/woof-h700/ldd.txt
 
