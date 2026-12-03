@@ -105,27 +105,30 @@ if [ ! -x "$GAMEDIR/woof" ]; then
     exit 1
 fi
 
-# D4V can also run with Ultimate Doom, although some features are unavailable.
-# Prefer Doom II when both IWADs are installed; otherwise fall back to Ultimate Doom.
-D4V_IWAD=""
-if [ -f "$GAMEDIR/iwads/DOOM2.WAD" ]; then
-    D4V_IWAD="$GAMEDIR/iwads/DOOM2.WAD"
-elif [ -f "$GAMEDIR/iwads/DOOM.WAD" ]; then
-    D4V_IWAD="$GAMEDIR/iwads/DOOM.WAD"
+# Find D4V files case-insensitively, whether placed directly in mods/
+# or in a dedicated mods/D4V/ directory.
+D4V_WAD="$(find "$GAMEDIR/mods" -maxdepth 2 -type f -iname 'D4V.wad' -print -quit)"
+D4V_DEH="$(find "$GAMEDIR/mods" -maxdepth 2 -type f -iname 'D4V.deh' -print -quit)"
+
+# Prefer Doom II, but allow Ultimate Doom (with some D4V features unavailable).
+D4V_IWAD="$(find "$GAMEDIR/iwads" -maxdepth 1 -type f -iname 'DOOM2.WAD' -print -quit)"
+if [ -z "$D4V_IWAD" ]; then
+    D4V_IWAD="$(find "$GAMEDIR/iwads" -maxdepth 1 -type f -iname 'DOOM.WAD' -print -quit)"
 fi
 
-if [ -n "$D4V_IWAD" ] && \
-   [ -f "$GAMEDIR/mods/D4V/D4V.WAD" ] && \
-   [ -f "$GAMEDIR/mods/D4V/D4V.DEH" ]; then
+if [ -n "$D4V_IWAD" ] && [ -n "$D4V_WAD" ] && [ -n "$D4V_DEH" ]; then
     log "Launching D4V with IWAD: $D4V_IWAD"
-    if [ "$D4V_IWAD" = "$GAMEDIR/iwads/DOOM.WAD" ]; then
+    log "D4V PWAD: $D4V_WAD"
+    log "D4V DeHackEd patch: $D4V_DEH"
+    if [[ "$(basename "$D4V_IWAD" | tr '[:upper:]' '[:lower:]')" == "doom.wad" ]]; then
         log "NOTE: Ultimate Doom IWAD selected; some D4V features may be unavailable"
     fi
-    "$GAMEDIR/woof" -iwad "$D4V_IWAD" \
-        -file "$GAMEDIR/mods/D4V/D4V.WAD" \
-        -deh "$GAMEDIR/mods/D4V/D4V.DEH"
+    "$GAMEDIR/woof" -iwad "$D4V_IWAD" -file "$D4V_WAD" -deh "$D4V_DEH"
 else
-    log "D4V files or supported IWAD not found; launching Woof! with IWAD autodetection"
+    log "D4V launch conditions not met; launching Woof! with IWAD autodetection"
+    log "Detected IWAD: ${D4V_IWAD:-none}"
+    log "Detected D4V WAD: ${D4V_WAD:-none}"
+    log "Detected D4V DEH: ${D4V_DEH:-none}"
     "$GAMEDIR/woof" "$@"
 fi
 
