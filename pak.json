@@ -1,16 +1,11 @@
 {
   "name": "DOOM",
-  "type": "EMU",
-  "description": "Woof! 16.0.0 Boom/MBF/ID24-compatible Doom source port for NextUI with 4:3 software rendering, portrait panel rotation, dual-stick controls, .doom mod launchers, and Power-button quicksave/auto-resume.",
-  "author": "Overflask",
-  "version": "v1.0.0",
-  "repo": "https://github.com",
-  "release_filename": "DOOM.pak.zip",
-  "platforms": [
-    "h700",
-    "tg5040",
-    "tg4040",
-    "tg5050"
-  ],
+  "type": "PORT",
+  "description": "Woof! 16.0.0 for KNULLI / Anbernic RG35XX-H (H700 ARM64), using the bmdhacks SDL3-over-SDL2 shim.",
+  "author": "CrispyBuns",
+  "version": "0.1.0",
+  "repo": "https://github.com/CrispyBuns/woof-nextui",
+  "release_filename": "DOOM-RG35XXH-KNULLI.zip",
+  "platforms": ["aarch64"],
   "launch": "launch.sh"
 }
